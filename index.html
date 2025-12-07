@@ -16,22 +16,14 @@
     <div class="container">
         <header>
             <h1>SOENG</h1>
-            <p class="subtitle">좋아하는 팝송을 들으며 영어 실력을 향상시켜보세요!</p>
+            <p class="tagline">음악으로 하는 영어공부!</p>
         </header>
 
         <div class="main-content">
             <!-- 노래 선택 섹션 -->
             <section class="song-selector">
-                <h2>노래 선택</h2>
-                <div class="upload-section">
-                    <h3>나만의 노래 추가하기</h3>
-                    <input type="file" id="audioFileInput" accept="audio/*" style="display: none;">
-                    <button class="btn btn-primary" onclick="document.getElementById('audioFileInput').click()">오디오 파일 선택</button>
-                    <input type="text" id="customSongTitle" placeholder="노래 제목">
-                    <input type="text" id="customSongArtist" placeholder="아티스트">
-                    <textarea id="customSongLyrics" placeholder="가사를 입력하세요..."></textarea>
-                    <button class="btn btn-primary" id="addCustomSongBtn" style="margin-top: 10px;">노래 추가</button>
-                </div>
+                <h2>🎵 노래 목록</h2>
+                <p class="song-selector-subtitle">어떤 노래로 공부하고 싶으신가요?</p>
                 <div class="song-list" id="songList">
                     <!-- 노래 목록이 여기에 동적으로 추가됩니다 -->
                 </div>
@@ -56,15 +48,6 @@
 
                 <!-- 가사 탭 -->
                 <div class="tab-content active" id="lyricsTab">
-                    <div class="timing-controls">
-                        <label class="timing-toggle-label">
-                            <input type="checkbox" id="timingEditModeToggle">
-                            <span>시간 기록 모드</span>
-                        </label>
-                        <button class="btn btn-secondary" id="exportTimingsBtn" style="display: none;">JSON 내보내기</button>
-                        <button class="btn btn-secondary" id="clearTimingsBtn" style="display: none; margin-left: 10px;">기록 초기화</button>
-                        <div id="timingEditStatus" class="timing-status"></div>
-                    </div>
                     <div class="lyrics-container">
                         <div class="lyrics-text" id="lyricsText"></div>
                     </div>
@@ -74,7 +57,7 @@
                 <div class="tab-content" id="quizTab">
                     <div class="quiz-container">
                         <div class="quiz-instructions">
-                            <p>가사에서 일부 단어를 빈칸으로 만들었습니다. 올바른 단어를 선택하거나 입력하세요!</p>
+                            <p>가사에서 일부 단어를 빈칸으로 만들었습니다. 올바른 단어를 입력하세요!</p>
                             <button class="btn btn-primary" id="checkAnswersBtn">정답 확인</button>
                             <button class="btn btn-secondary" id="resetQuizBtn">다시 시작</button>
                         </div>

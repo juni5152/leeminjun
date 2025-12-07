@@ -10,13 +10,14 @@ let lyricsLines = [];
 let lyricsTiming = [];
 let currentLyricsLineIndex = -1;
 let lyricsSyncInterval = null;
-let syncOffset = 0; // 동기화 오프셋 (밀리초 단위, ms)
 
-// 가사 시간 기록 관련 변수
-let timingEditMode = false; // 시간 편집 모드
-let currentEditLineIndex = -1; // 현재 편집 중인 줄 인덱스
-let tapCount = 0; // 탭 카운터 (0: 시작, 1: 끝)
-let recordedTimings = []; // 기록된 시간 데이터
+// 가사 오프셋 (초 단위) - 가사가 노래보다 미리 나오는 시간
+const LYRIC_OFFSET = 1.8; // 기본값: 1.8초
+
+// 가사 싱크 조정 관련 변수
+let timeRecordListenerAdded = false;
+
+// 가사 시간 기록 관련 변수 (제거됨)
 
 // IndexedDB 관련 변수
 let db = null;
@@ -80,7 +81,7 @@ function displaySongList() {
 
 // 노래 선택
 async function selectSong(song) {
-    // 이전 오디오 중지
+    // 이전 오디오 중지 및 시간 표시 정리
     if (currentAudioElement) {
         currentAudioElement.pause();
         currentAudioElement = null;
@@ -116,7 +117,7 @@ async function selectSong(song) {
     const audioContainer = document.getElementById('audioContainer');
     
     // 저장된 오디오 파일이 없으면 IndexedDB에서 불러오기 시도
-    let audioUrl = song.audioUrl || song.audioBlobUrl;
+    let audioUrl = song.audioSrc || song.audioUrl || song.audioBlobUrl;
     if (!audioUrl) {
         audioUrl = await loadAudioFile(song.id);
         if (audioUrl) {
@@ -125,11 +126,35 @@ async function selectSong(song) {
     }
     
     if (audioUrl) {
+        // 파일 프로토콜(file://) 사용 시 경로 조정
+        const isFileProtocol = window.location.protocol === 'file:';
+        let finalAudioUrl = audioUrl;
+        
+        // file:// 프로토콜일 때 경로 조정
+        if (isFileProtocol) {
+            // audio/로 시작하면 public/audio/로 변환
+            if (audioUrl.startsWith('audio/')) {
+                finalAudioUrl = 'public/' + audioUrl;
+            }
+            // public/audio/로 시작하지 않으면 추가
+            else if (!audioUrl.startsWith('public/audio/') && !audioUrl.startsWith('./public/audio/')) {
+                finalAudioUrl = 'public/audio/' + audioUrl;
+            }
+        }
+        // HTTP 서버 사용 시 audio/ 경로는 그대로 사용 (서버가 자동 변환)
+        
+        // URL 인코딩 처리 (파일명에 공백이나 특수문자가 있을 경우)
+        const encodedAudioUrl = encodeURI(finalAudioUrl);
+        console.log('오디오 URL:', audioUrl);
+        console.log('최종 URL:', finalAudioUrl);
+        console.log('인코딩된 URL:', encodedAudioUrl);
+        console.log('프로토콜:', window.location.protocol);
+        
         audioContainer.innerHTML = `
-            <audio id="audioPlayer" controls style="width: 100%; max-width: 600px; margin: 0 auto; display: block;">
-                <source src="${audioUrl}" type="audio/mpeg">
-                <source src="${audioUrl}" type="audio/ogg">
-                <source src="${audioUrl}" type="audio/wav">
+            <audio id="audioPlayer" controls preload="auto" style="width: 100%; max-width: 600px; margin: 0 auto; display: block;">
+                <source src="${encodedAudioUrl}" type="audio/wav">
+                <source src="${encodedAudioUrl}" type="audio/mpeg">
+                <source src="${encodedAudioUrl}" type="audio/ogg">
                 브라우저가 오디오 태그를 지원하지 않습니다.
             </audio>
             <div class="audio-info" style="text-align: center; margin-top: 10px; color: #666;">
@@ -141,83 +166,67 @@ async function selectSong(song) {
                         <span>가사 자동 동기화</span>
                     </label>
                 </p>
-                <p style="margin-top: 10px; font-size: 0.9rem;">
-                    동기화 조정 (밀리초): 
-                    <input type="number" id="syncOffsetInput" value="0" step="100" min="-10000" max="10000" style="width: 100px; padding: 5px; margin: 0 5px; border: 1px solid #ddd; border-radius: 4px; text-align: center;">
-                    <span style="margin: 0 5px;">ms</span>
-                    <button class="btn btn-secondary" id="syncBackwardBtn" style="padding: 5px 10px; font-size: 0.85rem; margin: 0 3px;">← -500ms</button>
-                    <button class="btn btn-secondary" id="syncForwardBtn" style="padding: 5px 10px; font-size: 0.85rem; margin: 0 3px;">+500ms →</button>
-                    <button class="btn btn-secondary" id="resetSyncBtn" style="padding: 5px 10px; font-size: 0.85rem; margin: 0 3px;">초기화</button>
-                </p>
             </div>
         `;
         
+        // DOM 업데이트 후 오디오 요소 가져오기 (약간의 지연 필요)
+        setTimeout(() => {
         currentAudioElement = document.getElementById('audioPlayer');
         
-        // 재생 속도 조절
-        const playbackRateControl = document.getElementById('playbackRate');
-        const rateValue = document.getElementById('rateValue');
-        
-        playbackRateControl.addEventListener('input', (e) => {
-            const rate = parseFloat(e.target.value);
-            currentAudioElement.playbackRate = rate;
-            rateValue.textContent = rate.toFixed(1) + 'x';
-        });
-        
-        // 가사 동기화 토글
-        const lyricsSyncToggle = document.getElementById('lyricsSyncToggle');
-        lyricsSyncToggle.addEventListener('change', (e) => {
-            if (e.target.checked) {
-                startLyricsSync();
-            } else {
-                stopLyricsSync();
+            if (!currentAudioElement) {
+                console.error('오디오 요소를 찾을 수 없습니다!');
+                return;
             }
-        });
-        
-        // 동기화 조정 입력 필드 및 버튼
-        const syncOffsetInput = document.getElementById('syncOffsetInput');
-        const syncBackwardBtn = document.getElementById('syncBackwardBtn');
-        const syncForwardBtn = document.getElementById('syncForwardBtn');
-        const resetSyncBtn = document.getElementById('resetSyncBtn');
-        
-        // syncOffset 입력 필드 업데이트 함수
-        const updateSyncOffsetInput = () => {
-            syncOffsetInput.value = syncOffset;
-        };
-        
-        // 초기값 설정
-        updateSyncOffsetInput();
-        
-        // 입력 필드에서 직접 값 변경
-        syncOffsetInput.addEventListener('input', (e) => {
-            const newValue = parseInt(e.target.value) || 0;
-            syncOffset = Math.max(-10000, Math.min(10000, newValue)); // -10000ms ~ 10000ms 제한
-            e.target.value = syncOffset;
-        });
-        
-        // 입력 필드에서 Enter 키 또는 포커스 아웃 시 적용
-        syncOffsetInput.addEventListener('change', (e) => {
-            const newValue = parseInt(e.target.value) || 0;
-            syncOffset = Math.max(-10000, Math.min(10000, newValue));
-            e.target.value = syncOffset;
-        });
-        
-        // -500ms 버튼
-        syncBackwardBtn.addEventListener('click', () => {
-            syncOffset = Math.max(-10000, syncOffset - 500);
-            updateSyncOffsetInput();
-        });
-        
-        // +500ms 버튼
-        syncForwardBtn.addEventListener('click', () => {
-            syncOffset = Math.min(10000, syncOffset + 500);
-            updateSyncOffsetInput();
-        });
-        
-        // 초기화 버튼
-        resetSyncBtn.addEventListener('click', () => {
-            syncOffset = 0;
-            updateSyncOffsetInput();
+            
+            // 오디오 로드 에러 처리
+            currentAudioElement.addEventListener('error', (e) => {
+                console.error('오디오 로드 오류:', e);
+                console.error('오디오 요소 에러:', currentAudioElement?.error);
+                if (currentAudioElement?.error) {
+                    const errorCode = currentAudioElement.error.code;
+                    let errorMsg = '알 수 없는 오류';
+                    switch(errorCode) {
+                        case 1: errorMsg = 'MEDIA_ERR_ABORTED: 사용자가 중단함'; break;
+                        case 2: errorMsg = 'MEDIA_ERR_NETWORK: 네트워크 오류'; break;
+                        case 3: errorMsg = 'MEDIA_ERR_DECODE: 디코딩 오류'; break;
+                        case 4: errorMsg = 'MEDIA_ERR_SRC_NOT_SUPPORTED: 파일 형식 미지원 또는 파일을 찾을 수 없음'; break;
+                    }
+                    console.error('에러 코드:', errorCode);
+                    console.error('에러 메시지:', errorMsg);
+                    console.error('시도한 경로:', encodedAudioUrl);
+                    alert(`오디오 파일을 로드할 수 없습니다.\n\n경로: ${encodedAudioUrl}\n에러: ${errorMsg}\n\n개발자 도구(F12) → Network 탭에서 파일이 로드되는지 확인하세요.`);
+                }
+            });
+            
+            // 오디오 로드 성공 확인
+            currentAudioElement.addEventListener('loadeddata', () => {
+                console.log('✅ 오디오 파일 로드 성공:', encodedAudioUrl);
+                if (currentAudioElement) {
+                    console.log('오디오 길이:', currentAudioElement.duration, '초');
+                }
+            });
+            
+            // 오디오 로드 시작 확인
+            currentAudioElement.addEventListener('loadstart', () => {
+                console.log('🔄 오디오 파일 로드 시작:', encodedAudioUrl);
+            });
+            
+            // 오디오 로드 진행 상황
+            currentAudioElement.addEventListener('progress', () => {
+                if (currentAudioElement && currentAudioElement.buffered.length > 0) {
+                    const bufferedEnd = currentAudioElement.buffered.end(currentAudioElement.buffered.length - 1);
+                    const duration = currentAudioElement.duration;
+                    if (duration > 0) {
+                        const percentLoaded = (bufferedEnd / duration) * 100;
+                        console.log(`오디오 로드 진행: ${percentLoaded.toFixed(1)}%`);
+                    }
+                }
+            });
+            
+            
+            // 오디오 종료 시 처리
+            currentAudioElement.addEventListener('ended', () => {
+                // 재생 종료 처리
         });
         
         // 오디오 메타데이터 로드 후 가사 시간 계산
@@ -231,10 +240,28 @@ async function selectSong(song) {
             }
             initializeLyricsTiming();
         });
+            
+            // timeupdate 이벤트: 재생 시간이 변경될 때마다 가사 동기화 및 스크롤
+            currentAudioElement.addEventListener('timeupdate', () => {
+                const lyricsSyncToggle = document.getElementById('lyricsSyncToggle');
+                if (lyricsSyncToggle && lyricsSyncToggle.checked) {
+                    syncLyricsWithAudio();
+                }
+            });
+            
+            // seeked 이벤트: 재생바를 움직여서 시간이 바뀌었을 때 즉시 스크롤
+            currentAudioElement.addEventListener('seeked', () => {
+                const lyricsSyncToggle = document.getElementById('lyricsSyncToggle');
+                if (lyricsSyncToggle && lyricsSyncToggle.checked) {
+                    // 즉시 동기화 및 스크롤
+                    syncLyricsWithAudio();
+                }
+        });
         
         // 오디오 재생/일시정지 이벤트
         currentAudioElement.addEventListener('play', () => {
-            if (lyricsSyncToggle.checked) {
+                const lyricsSyncToggle = document.getElementById('lyricsSyncToggle');
+                if (lyricsSyncToggle && lyricsSyncToggle.checked) {
                 startLyricsSync();
             }
         });
@@ -247,6 +274,64 @@ async function selectSong(song) {
             stopLyricsSync();
             resetLyricsHighlight();
         });
+        }, 0);
+        
+        // 즉시 오디오 요소 참조 설정 (다른 코드에서 사용 가능하도록)
+        currentAudioElement = document.getElementById('audioPlayer');
+        
+        // 전역 키보드 이벤트 리스너 추가 (한 번만)
+        if (!timeRecordListenerAdded) {
+            const handleTimeRecord = (e) => {
+                // 입력 필드에 포커스가 있으면 무시
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+                    return;
+                }
+                
+                if ((e.code === 'Space' || e.code === 'Enter') && currentAudioElement) {
+                    e.preventDefault();
+                    const time = currentAudioElement.currentTime;
+                    console.log(`[가사 싱크 기록] ${time.toFixed(2)}초`);
+                }
+            };
+            
+            document.addEventListener('keydown', handleTimeRecord);
+            timeRecordListenerAdded = true;
+        }
+        
+        // DOM 업데이트 후 컨트롤 요소 설정
+        setTimeout(() => {
+        // 재생 속도 조절
+        const playbackRateControl = document.getElementById('playbackRate');
+        const rateValue = document.getElementById('rateValue');
+        
+            if (playbackRateControl && rateValue && currentAudioElement) {
+        playbackRateControl.addEventListener('input', (e) => {
+            const rate = parseFloat(e.target.value);
+                    if (currentAudioElement) {
+            currentAudioElement.playbackRate = rate;
+                    }
+            rateValue.textContent = rate.toFixed(1) + 'x';
+        });
+            }
+        
+        // 기본 볼륨을 10%로 설정
+        if (currentAudioElement) {
+            currentAudioElement.volume = 0.1;
+        }
+        
+        // 가사 동기화 토글
+        const lyricsSyncToggle = document.getElementById('lyricsSyncToggle');
+            if (lyricsSyncToggle) {
+        lyricsSyncToggle.addEventListener('change', (e) => {
+            if (e.target.checked) {
+                startLyricsSync();
+            } else {
+                stopLyricsSync();
+            }
+        });
+            }
+        }, 0);
+        
     } else {
         audioContainer.innerHTML = `
             <div style="text-align: center; padding: 30px; background: #f8f9fa; border-radius: 12px; color: #666;">
@@ -348,14 +433,14 @@ function displayLyrics() {
     let lyricsHTML = '';
     lyricsLines.forEach((line, index) => {
         if (line.trim() === '') {
-            lyricsHTML += `<div class="lyrics-line lyrics-line-empty" data-line-index="${index}">&nbsp;</div>`;
+            lyricsHTML += `<div id="line-${index}" class="lyrics-line lyrics-line-empty" data-line-index="${index}">&nbsp;</div>`;
         } else {
             const translation = translations[index] || '';
             
             // 단어 단위로 분할하여 각 단어를 span으로 감싸기
             const wordsHTML = splitLineIntoWords(line);
             
-            lyricsHTML += `<div class="lyrics-line" data-line-index="${index}">
+            lyricsHTML += `<div id="line-${index}" class="lyrics-line" data-line-index="${index}">
                 <div class="lyrics-english">${wordsHTML}</div>
                 ${translation ? `<div class="lyrics-translation">${translation}</div>` : ''}
             </div>`;
@@ -370,9 +455,6 @@ function displayLyrics() {
     // 가사 시간 정보 초기화
     lyricsTiming = [];
     currentLyricsLineIndex = -1;
-    
-    // 시간 기록 모드 설정
-    setupTimingEditMode();
     
     // 가사 라인 클릭 이벤트는 시간 정보가 초기화된 후에 설정됨 (initializeLyricsTiming에서)
 }
@@ -951,6 +1033,164 @@ function extractVocabularyFromLyrics(lyrics) {
     return extractedVocab.sort((a, b) => a.word.localeCompare(b.word));
 }
 
+// 사전 API 호출 함수 (CORS 문제 해결)
+async function fetchDictionaryAPI(word) {
+    if (!word || word.trim() === '') {
+        console.log('fetchDictionaryAPI: 단어가 비어있습니다.');
+        return null;
+    }
+    
+    // 숙어(공백 포함)인 경우 첫 번째 단어만 사용
+    const isPhrase = word.includes(' ');
+    const searchWord = isPhrase ? word.split(' ')[0] : word;
+    const cleanWord = normalizeWord(searchWord);
+    
+    if (!cleanWord || cleanWord.length < 2) {
+        console.log('fetchDictionaryAPI: 단어가 너무 짧습니다:', cleanWord);
+        return null;
+    }
+    
+    console.log(`fetchDictionaryAPI: "${word}" 검색 중 (검색어: "${cleanWord}")`);
+    
+    // 로컬호스트인지 확인
+    const isLocalhost = window.location.hostname === 'localhost' || 
+                        window.location.hostname === '127.0.0.1' || 
+                        window.location.hostname === '' ||
+                        window.location.protocol === 'file:';
+    
+    console.log('로컬호스트 여부:', isLocalhost, '호스트:', window.location.hostname, '프로토콜:', window.location.protocol);
+    
+    // 여러 API 엔드포인트 시도 (CORS 문제 해결)
+    const apiEndpoints = [];
+    
+    if (isLocalhost) {
+        // 로컬호스트에서는 CORS 프록시 우선 사용
+        apiEndpoints.push(
+            // CORS 프록시 1
+            `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://api.dictionaryapi.dev/api/v2/entries/en/${cleanWord}`)}`,
+            // CORS 프록시 2
+            `https://corsproxy.io/?${encodeURIComponent(`https://api.dictionaryapi.dev/api/v2/entries/en/${cleanWord}`)}`,
+            // 직접 호출 (마지막 시도)
+            `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(cleanWord)}`
+        );
+    } else {
+        // 배포 환경에서는 직접 호출 우선
+        apiEndpoints.push(
+            `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(cleanWord)}`,
+            `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://api.dictionaryapi.dev/api/v2/entries/en/${cleanWord}`)}`,
+            `https://corsproxy.io/?${encodeURIComponent(`https://api.dictionaryapi.dev/api/v2/entries/en/${cleanWord}`)}`
+        );
+    }
+    
+    for (let i = 0; i < apiEndpoints.length; i++) {
+        try {
+            console.log(`API 엔드포인트 ${i + 1} 시도:`, apiEndpoints[i]);
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 10000); // 10초 타임아웃
+            
+            const response = await fetch(apiEndpoints[i], {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/json',
+                },
+                mode: 'cors',
+                signal: controller.signal
+            });
+            
+            clearTimeout(timeoutId);
+            
+            console.log(`API 응답 상태: ${response.status} ${response.statusText}`);
+            
+            if (response.ok) {
+                let data;
+                // CORS 프록시를 사용한 경우 응답 형식이 다를 수 있음
+                if (apiEndpoints[i].includes('allorigins.win') || apiEndpoints[i].includes('corsproxy.io')) {
+                    const text = await response.text();
+                    try {
+                        data = JSON.parse(text);
+                    } catch (e) {
+                        console.log('JSON 파싱 오류:', e);
+                        // 이미 파싱된 경우
+                        data = text;
+                    }
+                } else {
+                    data = await response.json();
+                }
+                
+                console.log('API 응답 데이터:', data);
+                
+                // 배열인 경우 첫 번째 요소 사용
+                if (Array.isArray(data) && data.length > 0) {
+                    const result = parseDictionaryData(data[0]);
+                    console.log('파싱된 결과:', result);
+                    return result;
+                } else if (data && typeof data === 'object' && !Array.isArray(data)) {
+                    const result = parseDictionaryData(data);
+                    console.log('파싱된 결과:', result);
+                    return result;
+                } else {
+                    console.log('예상치 못한 데이터 형식:', typeof data, data);
+                }
+            } else {
+                console.log(`API 응답 오류 (${response.status}):`, response.statusText);
+                const errorText = await response.text().catch(() => '');
+                console.log('에러 응답 본문:', errorText);
+            }
+        } catch (error) {
+            if (error.name === 'AbortError') {
+                console.log(`API 엔드포인트 ${i + 1} 타임아웃`);
+            } else {
+                console.error(`API 엔드포인트 ${i + 1} 실패:`, error);
+                console.error('에러 상세:', error.message, error.stack);
+            }
+            // 다음 엔드포인트 시도
+            continue;
+        }
+    }
+    
+    console.log('모든 API 엔드포인트 실패');
+    return null;
+}
+
+// 사전 API 데이터 파싱
+function parseDictionaryData(data) {
+    if (!data) return null;
+    
+    let meaning = '';
+    let pronunciation = '';
+    let example = '';
+    
+    // 발음 정보 추출
+    if (data.phonetics && data.phonetics.length > 0) {
+        const phonetic = data.phonetics.find(p => p.text) || data.phonetics[0];
+        pronunciation = phonetic.text || '';
+    }
+    
+    // 의미 추출
+    if (data.meanings && data.meanings.length > 0) {
+        const meanings = [];
+        data.meanings.forEach(meaningObj => {
+            if (meaningObj.definitions && meaningObj.definitions.length > 0) {
+                const def = meaningObj.definitions[0];
+                meanings.push(def.definition || '');
+                
+                // 예문 추출
+                if (!example && def.example) {
+                    example = def.example;
+                }
+            }
+        });
+        meaning = meanings.join('; ');
+    }
+    
+    return {
+        word: data.word || '',
+        meaning: meaning,
+        pronunciation: pronunciation,
+        example: example
+    };
+}
+
 // 단어 학습 표시
 function displayVocabulary() {
     if (!currentSong) return;
@@ -983,14 +1223,7 @@ function displayVocabulary() {
         
         // 기존 vocabulary (상세 정보 있음)
         withDetails.forEach(vocab => {
-            const vocabItem = document.createElement('div');
-            vocabItem.className = 'vocab-item';
-            const phraseLabel = vocab.word.includes(' ') ? ' <span style="color: #667eea; font-size: 0.85em;">(숙어)</span>' : '';
-            vocabItem.innerHTML = `
-                <h3>${vocab.word}${phraseLabel}${vocab.pronunciation ? ` <span class="pronunciation">${vocab.pronunciation}</span>` : ''}</h3>
-                ${vocab.meaning ? `<p><strong>뜻:</strong> ${vocab.meaning}</p>` : ''}
-                ${vocab.example ? `<div class="example"><strong>예문:</strong> "${vocab.example}"</div>` : ''}
-            `;
+            const vocabItem = createVocabItem(vocab, true);
             vocabList.appendChild(vocabItem);
         });
         
@@ -1004,20 +1237,152 @@ function displayVocabulary() {
             vocabList.appendChild(separator);
             
             withoutDetails.forEach(vocab => {
-                const vocabItem = document.createElement('div');
-                vocabItem.className = 'vocab-item';
-                vocabItem.style.opacity = '0.9';
-                const phraseLabel = vocab.word.includes(' ') ? ' <span style="color: #667eea; font-size: 0.85em;">(숙어)</span>' : '';
-                vocabItem.innerHTML = `
-                    <h3>${vocab.word}${phraseLabel}</h3>
-                    ${vocab.example ? `<div class="example"><strong>예문:</strong> "${vocab.example}"</div>` : ''}
-                    <p style="color: #999; font-size: 0.9em;"><em>의미를 추가하려면 vocabulary 배열에 정보를 입력하세요.</em></p>
-                `;
+                const vocabItem = createVocabItem(vocab, false);
                 vocabList.appendChild(vocabItem);
             });
         }
     } else {
         vocabList.innerHTML = '<p>이 노래의 단어 목록이 없습니다.</p>';
+    }
+}
+
+// 단어 항목 생성 함수
+function createVocabItem(vocab, hasDetails) {
+                const vocabItem = document.createElement('div');
+                vocabItem.className = 'vocab-item';
+    vocabItem.dataset.word = vocab.word;
+    
+                const phraseLabel = vocab.word.includes(' ') ? ' <span style="color: #667eea; font-size: 0.85em;">(숙어)</span>' : '';
+    const loadingId = `loading-${vocab.word.replace(/\s+/g, '-').replace(/[^a-zA-Z0-9-]/g, '')}`;
+    
+    let html = `
+        <h3 style="cursor: pointer; user-select: none;" class="vocab-word-title" data-word="${escapeHTML(vocab.word)}">
+            ${escapeHTML(vocab.word)}${phraseLabel}
+            ${vocab.pronunciation ? ` <span class="pronunciation">${escapeHTML(vocab.pronunciation)}</span>` : ''}
+            ${!hasDetails ? '<span style="color: #999; font-size: 0.7em; margin-left: 8px;">(클릭하여 사전 검색)</span>' : '<span style="color: #999; font-size: 0.7em; margin-left: 8px;">(클릭하여 사전에서 더 찾기)</span>'}
+        </h3>
+        <div id="${loadingId}" style="display: none; color: #667eea; font-size: 0.9em; margin: 5px 0;">사전 검색 중...</div>
+    `;
+    
+    if (vocab.meaning) {
+        html += `<p><strong>뜻:</strong> ${escapeHTML(vocab.meaning)}</p>`;
+    } else if (hasDetails) {
+        html += `<p style="color: #999; font-size: 0.9em;"><em>의미 정보가 없습니다.</em></p>`;
+    }
+    
+    if (vocab.example) {
+        html += `<div class="example"><strong>예문:</strong> "${escapeHTML(vocab.example)}"</div>`;
+    }
+    
+    if (!hasDetails) {
+        html += `<p style="color: #999; font-size: 0.9em;"><em>단어를 클릭하면 사전에서 의미를 검색합니다.</em></p>`;
+    }
+    
+    vocabItem.innerHTML = html;
+    
+    // 단어 클릭 이벤트 추가 (모든 단어에 클릭 가능)
+    const wordTitle = vocabItem.querySelector('.vocab-word-title');
+    if (wordTitle) {
+        wordTitle.style.cursor = 'pointer';
+        wordTitle.addEventListener('click', async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            console.log('단어 클릭됨:', vocab.word);
+            await loadWordFromDictionary(vocab.word, vocabItem, loadingId);
+        });
+        
+        // 호버 효과 추가
+        wordTitle.addEventListener('mouseenter', () => {
+            wordTitle.style.textDecoration = 'underline';
+        });
+        wordTitle.addEventListener('mouseleave', () => {
+            wordTitle.style.textDecoration = 'none';
+        });
+    } else {
+        console.error('vocab-word-title 요소를 찾을 수 없습니다:', vocab.word);
+    }
+    
+    return vocabItem;
+}
+
+// 사전에서 단어 정보 로드
+async function loadWordFromDictionary(word, vocabItem, loadingId) {
+    console.log('loadWordFromDictionary 호출:', word, loadingId);
+    
+    const loadingDiv = document.getElementById(loadingId);
+    if (loadingDiv) {
+        loadingDiv.style.display = 'block';
+        loadingDiv.textContent = '사전 검색 중...';
+    }
+    
+    try {
+        const dictData = await fetchDictionaryAPI(word);
+        
+        if (loadingDiv) {
+            loadingDiv.style.display = 'none';
+        }
+        
+        if (dictData) {
+            // 단어 정보 업데이트
+            const phraseLabel = word.includes(' ') ? ' <span style="color: #667eea; font-size: 0.85em;">(숙어)</span>' : '';
+            let html = `
+                <h3 style="cursor: pointer; user-select: none;" class="vocab-word-title" data-word="${escapeHTML(word)}">
+                    ${escapeHTML(dictData.word || word)}${phraseLabel}
+                    ${dictData.pronunciation ? ` <span class="pronunciation">${escapeHTML(dictData.pronunciation)}</span>` : ''}
+                    <span style="color: #999; font-size: 0.7em; margin-left: 8px;">(사전 검색 완료)</span>
+                </h3>
+            `;
+            
+            if (dictData.meaning) {
+                html += `<p><strong>뜻:</strong> ${escapeHTML(dictData.meaning)}</p>`;
+            }
+            
+            if (dictData.example) {
+                html += `<div class="example"><strong>예문:</strong> "${escapeHTML(dictData.example)}"</div>`;
+            }
+            
+            vocabItem.innerHTML = html;
+            vocabItem.style.opacity = '1';
+            
+            // 클릭 이벤트 다시 추가
+            const wordTitle = vocabItem.querySelector('.vocab-word-title');
+            if (wordTitle) {
+                wordTitle.style.cursor = 'pointer';
+                wordTitle.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    await loadWordFromDictionary(word, vocabItem, loadingId);
+                });
+                
+                wordTitle.addEventListener('mouseenter', () => {
+                    wordTitle.style.textDecoration = 'underline';
+                });
+                wordTitle.addEventListener('mouseleave', () => {
+                    wordTitle.style.textDecoration = 'none';
+            });
+        }
+    } else {
+            if (loadingDiv) {
+                loadingDiv.style.display = 'none';
+            }
+            console.warn(`"${word}"에 대한 사전 정보를 찾을 수 없습니다.`);
+            // alert 대신 콘솔에만 표시 (사용자 경험 개선)
+            const errorMsg = document.createElement('p');
+            errorMsg.style.color = '#ff6b6b';
+            errorMsg.style.fontSize = '0.9em';
+            errorMsg.textContent = `"${word}"에 대한 사전 정보를 찾을 수 없습니다. (콘솔 확인)`;
+            vocabItem.appendChild(errorMsg);
+        }
+    } catch (error) {
+        console.error('사전 API 호출 오류:', error);
+        if (loadingDiv) {
+            loadingDiv.style.display = 'none';
+        }
+        const errorMsg = document.createElement('p');
+        errorMsg.style.color = '#ff6b6b';
+        errorMsg.style.fontSize = '0.9em';
+        errorMsg.textContent = `사전 검색 중 오류: ${error.message} (콘솔 확인)`;
+        vocabItem.appendChild(errorMsg);
     }
 }
 
@@ -1269,6 +1634,12 @@ function setupFileUpload() {
     const audioFileInput = document.getElementById('audioFileInput');
     const addCustomSongBtn = document.getElementById('addCustomSongBtn');
     
+    // 요소가 없으면 함수 종료 (HTML에서 제거된 경우)
+    if (!audioFileInput || !addCustomSongBtn) {
+        console.log('파일 업로드 기능이 비활성화되었습니다. (요소가 HTML에 없음)');
+        return;
+    }
+    
     // 기존 노래에 오디오 파일 업로드
     audioFileInput.addEventListener('change', async function(e) {
         const file = e.target.files[0];
@@ -1297,21 +1668,30 @@ function setupFileUpload() {
     // 새 노래 추가
     addCustomSongBtn.addEventListener('click', async function() {
         const file = audioFileInput.files[0];
-        const title = document.getElementById('customSongTitle').value.trim();
-        const artist = document.getElementById('customSongArtist').value.trim();
-        const lyrics = document.getElementById('customSongLyrics').value.trim();
+        const title = document.getElementById('customSongTitle');
+        const artist = document.getElementById('customSongArtist');
+        const lyrics = document.getElementById('customSongLyrics');
+        
+        if (!title || !artist || !lyrics) {
+            console.warn('새 노래 추가 입력 필드를 찾을 수 없습니다.');
+            return;
+        }
+        
+        const titleValue = title.value.trim();
+        const artistValue = artist.value.trim();
+        const lyricsValue = lyrics.value.trim();
         
         if (!file) {
             alert('오디오 파일을 선택해주세요.');
             return;
         }
         
-        if (!title || !artist) {
+        if (!titleValue || !artistValue) {
             alert('노래 제목과 아티스트를 입력해주세요.');
             return;
         }
         
-        if (!lyrics) {
+        if (!lyricsValue) {
             alert('가사를 입력해주세요.');
             return;
         }
@@ -1321,12 +1701,12 @@ function setupFileUpload() {
         const blobUrl = URL.createObjectURL(file);
         const newSong = {
             id: newSongId,
-            title: title,
-            artist: artist,
+            title: titleValue,
+            artist: artistValue,
             albumCover: '', // 기본값: 빈 문자열 (플레이스홀더 이미지 표시)
             audioUrl: null,
             audioBlobUrl: blobUrl,
-            lyrics: lyrics,
+            lyrics: lyricsValue,
             vocabulary: [],
             translation: []
         };
@@ -1348,9 +1728,9 @@ function setupFileUpload() {
         selectSong(newSong);
         
         // 입력 필드 초기화
-        document.getElementById('customSongTitle').value = '';
-        document.getElementById('customSongArtist').value = '';
-        document.getElementById('customSongLyrics').value = '';
+        title.value = '';
+        artist.value = '';
+        lyrics.value = '';
         audioFileInput.value = '';
         
         alert('노래가 추가되었습니다! 오디오 파일도 저장되어 다음에도 자동으로 불러옵니다.');
@@ -1358,11 +1738,74 @@ function setupFileUpload() {
 }
 
 // JSON 파일에서 타임스탬프 로드
+// 시간 값을 초 단위 숫자로 정규화하는 함수
+function normalizeTimeToSeconds(timeValue) {
+    // null이나 undefined 체크
+    if (timeValue == null) {
+        console.warn('normalizeTimeToSeconds: timeValue가 null/undefined입니다.');
+        return 0;
+    }
+    
+    // 이미 숫자인 경우
+    if (typeof timeValue === 'number') {
+        // 1000 이상이면 밀리초로 간주하고 초로 변환
+        if (timeValue >= 1000) {
+            const seconds = timeValue / 1000;
+            console.log(`[시간 정규화] 밀리초 → 초: ${timeValue}ms → ${seconds}s`);
+            return seconds;
+        }
+        // 이미 초 단위인 경우
+        return timeValue;
+    }
+    
+    // 문자열인 경우
+    if (typeof timeValue === 'string') {
+        // "MM:SS" 또는 "MM:SS.mm" 형식 파싱
+        const timeMatch = timeValue.match(/^(\d+):(\d+)(?:\.(\d+))?$/);
+        if (timeMatch) {
+            const minutes = parseInt(timeMatch[1], 10);
+            const seconds = parseInt(timeMatch[2], 10);
+            const milliseconds = timeMatch[3] ? parseFloat('0.' + timeMatch[3]) : 0;
+            const totalSeconds = minutes * 60 + seconds + milliseconds;
+            console.log(`[시간 정규화] 문자열 → 초: "${timeValue}" → ${totalSeconds}s`);
+            return totalSeconds;
+        }
+        
+        // 숫자 문자열인 경우
+        const numValue = parseFloat(timeValue);
+        if (!isNaN(numValue)) {
+            // 1000 이상이면 밀리초로 간주
+            if (numValue >= 1000) {
+                const seconds = numValue / 1000;
+                console.log(`[시간 정규화] 문자열(밀리초) → 초: "${timeValue}" → ${seconds}s`);
+                return seconds;
+            }
+            return numValue;
+        }
+        
+        console.warn(`[시간 정규화] 파싱 실패: "${timeValue}"`);
+        return 0;
+    }
+    
+    console.warn(`[시간 정규화] 지원하지 않는 타입: ${typeof timeValue}`, timeValue);
+    return 0;
+}
+
 async function loadTimingsFromJSON(songId) {
     try {
         // 노래 ID에 맞는 JSON 파일명 생성
         const song = songs.find(s => s.id === songId);
         if (!song) return false;
+        
+        // file:// 프로토콜 체크
+        const isFileProtocol = window.location.protocol === 'file:';
+        
+        if (isFileProtocol) {
+            console.warn('⚠️ file:// 프로토콜에서는 JSON 파일 로드가 제한됩니다.');
+            console.warn('로컬 서버를 사용하세요: node server.js 또는 python server.py');
+            console.warn('그 다음 http://localhost:8000 에서 접속하세요.');
+            return false;
+        }
         
         // 가능한 파일명 목록 (다양한 형식 지원)
         const possibleFileNames = [
@@ -1372,6 +1815,7 @@ async function loadTimingsFromJSON(songId) {
             `${song.title.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '')}_timings.json`,
             `Shape of You_timings (1).json`, // 기존 파일명도 시도
             `Shape_of_You_timings.json`,
+            `BlindingLights_timings.json`, // Blinding Lights 공백 제거 버전
             `셰오뷰.json` // 한글 파일명도 시도
         ];
         
@@ -1391,18 +1835,42 @@ async function loadTimingsFromJSON(songId) {
                     // JSON 데이터가 현재 노래와 일치하는지 확인
                     if (jsonData.songId === songId) {
                         if (jsonData.timings && jsonData.timings.length > 0) {
-                            // JSON 타임스탬프를 lyricsTiming 형식으로 변환
-                            lyricsTiming = jsonData.timings.map(timing => ({
+                            // JSON 타임스탬프를 lyricsTiming 형식으로 변환 (시간 정규화 적용)
+                            lyricsTiming = jsonData.timings.map((timing, index) => {
+                                const originalStart = timing.T_start;
+                                const originalEnd = timing.T_end;
+                                const normalizedStart = normalizeTimeToSeconds(originalStart);
+                                const normalizedEnd = normalizeTimeToSeconds(originalEnd);
+                                
+                                // 첫 번째와 마지막 항목에 대해 상세 로그 출력
+                                if (index === 0 || index === jsonData.timings.length - 1) {
+                                    console.log(`[타임스탬프 변환 ${index}]`, {
+                                        원본: { T_start: originalStart, T_end: originalEnd },
+                                        변환: { startTime: normalizedStart, endTime: normalizedEnd }
+                                    });
+                                }
+                                
+                                return {
                                 lineIndex: timing.lineIndex,
-                                startTime: parseFloat(timing.T_start) || 0,
-                                endTime: parseFloat(timing.T_end) || 0,
+                                    startTime: normalizedStart,
+                                    endTime: normalizedEnd,
                                 text: timing.text || ''
-                            }));
+                                };
+                            });
                             
                             // 타임스탬프 유효성 검사
                             if (lyricsTiming.length > 0 && lyricsTiming[0].startTime >= 0) {
                                 console.log(`✅ 타임스탬프 JSON 파일 로드 완료: ${fileName} (${lyricsTiming.length}개 줄)`);
                                 console.log('첫 번째 타임스탬프:', lyricsTiming[0]);
+                                console.log('마지막 타임스탬프:', lyricsTiming[lyricsTiming.length - 1]);
+                                
+                                // 오디오가 로드되어 있으면 현재 시간과 비교
+                                if (currentAudioElement && currentAudioElement.duration) {
+                                    console.log(`[시간 비교] 오디오 길이: ${currentAudioElement.duration.toFixed(2)}초`);
+                                    console.log(`[시간 비교] 첫 가사 시작: ${lyricsTiming[0].startTime.toFixed(2)}초`);
+                                    console.log(`[시간 비교] 마지막 가사 끝: ${lyricsTiming[lyricsTiming.length - 1].endTime.toFixed(2)}초`);
+                                }
+                                
                                 return true;
                             } else {
                                 console.log(`⚠️ JSON 파일의 타임스탬프가 유효하지 않습니다: ${fileName}`);
@@ -1415,6 +1883,10 @@ async function loadTimingsFromJSON(songId) {
                     }
                 }
             } catch (err) {
+                // CORS 에러인 경우 명확히 표시
+                if (err.message && err.message.includes('CORS')) {
+                    console.error('CORS 에러: 로컬 서버를 사용하세요.');
+                }
                 // 다음 파일명 시도
                 continue;
             }
@@ -1424,6 +1896,9 @@ async function loadTimingsFromJSON(songId) {
         return false;
     } catch (error) {
         console.log('타임스탬프 JSON 파일 로드 실패:', error);
+        if (error.message && error.message.includes('CORS')) {
+            console.error('CORS 에러 발생. 로컬 서버를 사용하세요: node server.js');
+        }
         return false;
     }
 }
@@ -1440,7 +1915,6 @@ function initializeLyricsTiming() {
         console.log('JSON 파일의 타임스탬프를 사용합니다.');
         // JSON 타임스탬프가 이미 로드되어 있으면 그대로 사용
         // 오프셋 초기화
-        syncOffset = 0;
         // 가사 라인 클릭 이벤트 추가 (해당 시간으로 이동)
         setupLyricsLineClickEvents();
         return;
@@ -1531,6 +2005,22 @@ function initializeLyricsTiming() {
     setupLyricsLineClickEvents();
 }
 
+// 가사 클릭 핸들러
+const handleLyricClick = (time) => {
+    // 1. 오디오가 없으면 무시
+    if (!currentAudioElement) return;
+    
+    // 2. 오디오의 현재 시간을 클릭한 가사의 시간으로 변경
+    currentAudioElement.currentTime = time; 
+    
+    // 3. 만약 멈춰있었다면 재생
+    if (currentAudioElement.paused) {
+        currentAudioElement.play().catch(err => {
+            console.warn('재생 실패:', err);
+        });
+    }
+};
+
 // 가사 라인 클릭 이벤트 설정
 function setupLyricsLineClickEvents() {
     const lyricsLineElements = document.querySelectorAll('.lyrics-line');
@@ -1541,241 +2031,65 @@ function setupLyricsLineClickEvents() {
         
         // 새 이벤트 리스너 추가
         const lineIndex = parseInt(newElement.getAttribute('data-line-index'));
+        
+        // 빈 줄이 아닌 경우에만 클릭 이벤트 추가
+        if (newElement.classList.contains('lyrics-line-empty')) {
+        return;
+    }
+    
+        // 클릭 가능한 커서 스타일 추가
+        newElement.style.cursor = 'pointer';
+        newElement.title = '클릭하여 해당 부분 재생';
+        
         newElement.addEventListener('click', () => {
-            // 시간 기록 모드일 때
-            if (timingEditMode && !newElement.classList.contains('lyrics-line-empty')) {
-                handleTimingTap(lineIndex);
-            } 
-            // 일반 모드일 때 (시간으로 이동)
-            else if (currentAudioElement && lyricsTiming.length > 0) {
+            let targetTime = 0;
+            
+            // 노래별 싱크 조절 오프셋 (가사 클릭 시 offset을 빼서 실제 오디오 시간으로 이동)
+            const songOffset = (currentSong && currentSong.offset) ? currentSong.offset : 0;
+            
+            // 타임스탬프가 있는 경우
+            if (lyricsTiming.length > 0) {
                 const timing = lyricsTiming.find(t => t.lineIndex === lineIndex);
                 if (timing) {
-                    currentAudioElement.currentTime = timing.startTime;
-                    if (currentAudioElement.paused) {
-                        currentAudioElement.play();
-                    }
+                    // 타이밍에 offset이 적용되어 있으므로, 실제 오디오 시간으로 이동하려면 offset을 빼야 함
+                    targetTime = Math.max(0, timing.startTime - songOffset);
+        } else {
+                    return; // 타임스탬프를 찾을 수 없으면 무시
                 }
+        } else {
+                // 타임스탬프가 없는 경우, 가사 줄 인덱스를 기반으로 대략적인 시간 계산
+                if (lyricsLines.length > 0 && currentAudioElement && currentAudioElement.duration) {
+                    const estimatedTimePerLine = currentAudioElement.duration / lyricsLines.length;
+                    targetTime = lineIndex * estimatedTimePerLine;
+                    targetTime = Math.max(0, Math.min(targetTime, currentAudioElement.duration - 0.5));
+        } else {
+                    return; // 시간을 계산할 수 없으면 무시
+                }
+            }
+            
+            // handleLyricClick 함수 사용
+            handleLyricClick(targetTime);
+            
+            // 클릭한 줄 하이라이트 (스크롤은 updateLyricsHighlight 내부에서 처리)
+            updateLyricsHighlight(lineIndex);
+        });
+        
+        // 호버 효과 추가
+        newElement.addEventListener('mouseenter', () => {
+            if (!newElement.classList.contains('lyrics-line-empty')) {
+                newElement.style.backgroundColor = 'rgba(102, 126, 234, 0.1)';
+            }
+        });
+        
+        newElement.addEventListener('mouseleave', () => {
+            if (!newElement.classList.contains('active')) {
+                newElement.style.backgroundColor = '';
             }
         });
     });
 }
 
-// 시간 기록 모드 설정
-function setupTimingEditMode() {
-    const timingEditModeToggle = document.getElementById('timingEditModeToggle');
-    const exportTimingsBtn = document.getElementById('exportTimingsBtn');
-    const clearTimingsBtn = document.getElementById('clearTimingsBtn');
-    const timingEditStatus = document.getElementById('timingEditStatus');
-    
-    if (!timingEditModeToggle) return;
-    
-    // 시간 기록 모드 토글
-    timingEditModeToggle.addEventListener('change', (e) => {
-        timingEditMode = e.target.checked;
-        
-        if (timingEditMode) {
-            exportTimingsBtn.style.display = 'inline-block';
-            clearTimingsBtn.style.display = 'inline-block';
-            timingEditStatus.style.display = 'block';
-            
-            // 기록 초기화
-            recordedTimings = [];
-            tapCount = 0;
-            
-            // 첫 번째 가사 줄 찾기
-            currentEditLineIndex = -1;
-            for (let i = 0; i < lyricsLines.length; i++) {
-                if (lyricsLines[i] && lyricsLines[i].trim() !== '') {
-                    currentEditLineIndex = i;
-                    break;
-                }
-            }
-            
-            updateTimingEditStatus();
-            updateLyricsEditMode();
-        } else {
-            exportTimingsBtn.style.display = 'none';
-            clearTimingsBtn.style.display = 'none';
-            timingEditStatus.style.display = 'none';
-            
-            // 편집 모드 표시 제거
-            document.querySelectorAll('.lyrics-line').forEach(line => {
-                line.classList.remove('editing', 'waiting-start', 'waiting-end');
-            });
-        }
-    });
-    
-    // JSON 내보내기
-    exportTimingsBtn.addEventListener('click', () => {
-        exportTimingsToJSON();
-    });
-    
-    // 기록 초기화
-    clearTimingsBtn.addEventListener('click', () => {
-        if (confirm('기록된 모든 시간을 초기화하시겠습니까?')) {
-            recordedTimings = [];
-            currentEditLineIndex = -1;
-            tapCount = 0;
-            updateTimingEditStatus();
-            updateLyricsEditMode();
-        }
-    });
-}
-
-// 가사 줄 탭 처리
-function handleTimingTap(lineIndex) {
-    if (!currentAudioElement) {
-        alert('오디오 파일을 먼저 업로드해주세요.');
-        return;
-    }
-    
-    const currentTime = currentAudioElement.currentTime;
-    const lineText = lyricsLines[lineIndex];
-    
-    // 빈 줄은 무시
-    if (!lineText || lineText.trim() === '') return;
-    
-    // 새로운 줄을 시작하는 경우
-    if (currentEditLineIndex !== lineIndex) {
-        currentEditLineIndex = lineIndex;
-        tapCount = 0;
-    }
-    
-    if (tapCount === 0) {
-        // 첫 번째 탭: 시작 시간 기록
-        const existingIndex = recordedTimings.findIndex(t => t.lineIndex === lineIndex);
-        if (existingIndex >= 0) {
-            recordedTimings[existingIndex].T_start = currentTime;
-        } else {
-            recordedTimings.push({
-                lineIndex: lineIndex,
-                text: lineText.trim(),
-                T_start: currentTime,
-                T_end: null
-            });
-        }
-        tapCount = 1;
-        updateTimingEditStatus();
-        updateLyricsEditMode();
-    } else if (tapCount === 1) {
-        // 두 번째 탭: 끝 시간 기록하고 다음 줄로 이동
-        const existingIndex = recordedTimings.findIndex(t => t.lineIndex === lineIndex);
-        if (existingIndex >= 0) {
-            recordedTimings[existingIndex].T_end = currentTime;
-        } else {
-            recordedTimings.push({
-                lineIndex: lineIndex,
-                text: lineText.trim(),
-                T_start: null,
-                T_end: currentTime
-            });
-        }
-        
-        // 다음 줄 찾기
-        let nextLineIndex = -1;
-        for (let i = lineIndex + 1; i < lyricsLines.length; i++) {
-            if (lyricsLines[i] && lyricsLines[i].trim() !== '') {
-                nextLineIndex = i;
-                break;
-            }
-        }
-        
-        if (nextLineIndex >= 0) {
-            currentEditLineIndex = nextLineIndex;
-            tapCount = 0; // 다음 줄의 첫 번째 탭을 위해 리셋
-        } else {
-            // 마지막 줄이면 완료
-            currentEditLineIndex = -1;
-            tapCount = 0;
-        }
-        
-        updateTimingEditStatus();
-        updateLyricsEditMode();
-    }
-}
-
-// 시간 기록 상태 업데이트
-function updateTimingEditStatus() {
-    const timingEditStatus = document.getElementById('timingEditStatus');
-    if (!timingEditStatus) return;
-    
-    if (currentEditLineIndex >= 0 && currentEditLineIndex < lyricsLines.length) {
-        const lineText = lyricsLines[currentEditLineIndex].trim();
-        const status = tapCount === 0 
-            ? `현재 줄: "${lineText}" - 첫 번째 탭으로 시작 시간 기록`
-            : `현재 줄: "${lineText}" - 두 번째 탭으로 끝 시간 기록`;
-        timingEditStatus.textContent = status;
-    } else {
-        timingEditStatus.textContent = `기록 완료: ${recordedTimings.length}개 줄의 시간이 기록되었습니다.`;
-    }
-}
-
-// 가사 줄 편집 모드 표시 업데이트
-function updateLyricsEditMode() {
-    document.querySelectorAll('.lyrics-line').forEach((line, index) => {
-        line.classList.remove('editing', 'waiting-start', 'waiting-end', 'recorded');
-        
-        if (line.classList.contains('lyrics-line-empty')) return;
-        
-        const recorded = recordedTimings.find(t => t.lineIndex === index);
-        
-        if (index === currentEditLineIndex) {
-            line.classList.add('editing');
-            if (tapCount === 0) {
-                line.classList.add('waiting-start');
-            } else {
-                line.classList.add('waiting-end');
-            }
-        } else if (recorded && recorded.T_start !== null && recorded.T_end !== null) {
-            line.classList.add('recorded');
-        }
-    });
-}
-
-// JSON 내보내기
-function exportTimingsToJSON() {
-    // lineIndex 순서대로 정렬
-    const sortedTimings = recordedTimings
-        .filter(t => t.T_start !== null && t.T_end !== null)
-        .sort((a, b) => a.lineIndex - b.lineIndex)
-        .map(t => ({
-            lineIndex: t.lineIndex,
-            text: t.text,
-            T_start: parseFloat(t.T_start.toFixed(3)),
-            T_end: parseFloat(t.T_end.toFixed(3))
-        }));
-    
-    const jsonData = {
-        songId: currentSong.id,
-        songTitle: currentSong.title,
-        songArtist: currentSong.artist,
-        timings: sortedTimings
-    };
-    
-    const jsonString = JSON.stringify(jsonData, null, 2);
-    
-    // JSON 다운로드
-    const blob = new Blob([jsonString], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${currentSong.title}_timings.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    
-    // 콘솔에도 출력
-    console.log('=== 시간 기록 JSON 데이터 ===');
-    console.log(jsonString);
-    
-    // 클립보드에 복사
-    navigator.clipboard.writeText(jsonString).then(() => {
-        alert('JSON 데이터가 클립보드에 복사되었습니다!');
-    }).catch(() => {
-        alert('JSON 데이터가 생성되었습니다. 콘솔을 확인하세요.');
-    });
-}
+// 시간 기록 모드 관련 함수 제거됨
 
 // 가사 동기화 시작
 function startLyricsSync() {
@@ -1805,52 +2119,61 @@ function syncLyricsWithAudio() {
     if (!currentAudioElement || lyricsTiming.length === 0) return;
     
     const currentTime = currentAudioElement.currentTime;
+    // 가사 오프셋 적용: 현재 시간보다 앞선 가사를 찾기 위해 오프셋을 더함
+    const searchTime = currentTime + LYRIC_OFFSET;
     
-    // syncOffset을 밀리초에서 초로 변환 (밀리초 / 1000)
-    const syncOffsetInSeconds = syncOffset / 1000;
+    // 노래별 싱크 조절 오프셋 (가사가 빨리 나올 때 지연시키기 위해 타이밍에 더함)
+    const songOffset = (currentSong && currentSong.offset) ? currentSong.offset : 0;
     
-    // 현재 재생 시간에 맞는 가사 라인 찾기 (오프셋 적용)
+    // 현재 재생 시간에 맞는 가사 라인 찾기
     let targetLineIndex = -1;
+    let matchedTiming = null;
     
-    // 모든 타임스탬프에 오프셋을 일관되게 적용
+    // 모든 타임스탬프 확인
     for (let i = 0; i < lyricsTiming.length; i++) {
         const timing = lyricsTiming[i];
         
-        // 모든 타임스탬프에 syncOffset 적용 (밀리초를 초로 변환)
-        const adjustedStartTime = timing.startTime + syncOffsetInSeconds;
-        const adjustedEndTime = timing.endTime + syncOffsetInSeconds;
+        // 노래별 오프셋 적용: 가사가 빨리 나올 때 타이밍에 offset을 더해서 지연시킴
+        const actualStartTime = timing.startTime + songOffset;
+        const actualEndTime = timing.endTime + songOffset;
         
-        // 음수 시간 방지 (0보다 작으면 0으로 설정)
-        const safeStartTime = Math.max(0, adjustedStartTime);
-        const safeEndTime = Math.max(safeStartTime, adjustedEndTime);
-        
-        // 현재 시간이 이 줄의 시간 범위 내에 있는지 확인
-        if (currentTime >= safeStartTime && currentTime < safeEndTime) {
+        // 검색 시간(searchTime)이 이 줄의 시간 범위 내에 있는지 확인
+        if (searchTime >= actualStartTime && searchTime < actualEndTime) {
             targetLineIndex = timing.lineIndex;
+            matchedTiming = timing;
             break;
         }
     }
     
-    // 마지막 줄 처리 (오프셋 적용)
+    // 마지막 줄 처리
     if (targetLineIndex === -1 && lyricsTiming.length > 0) {
         const lastTiming = lyricsTiming[lyricsTiming.length - 1];
-        const adjustedStartTime = Math.max(0, lastTiming.startTime + syncOffsetInSeconds);
-        if (currentTime >= adjustedStartTime) {
+        const actualLastStartTime = lastTiming.startTime + songOffset;
+        if (searchTime >= actualLastStartTime) {
             targetLineIndex = lastTiming.lineIndex;
+            matchedTiming = lastTiming;
         }
     }
     
-    // 첫 번째 줄 처리 (오프셋이 음수일 때, 아직 첫 줄 시작 전)
-    if (targetLineIndex === -1 && lyricsTiming.length > 0) {
-        const firstTiming = lyricsTiming[0];
-        const adjustedStartTime = firstTiming.startTime + syncOffsetInSeconds;
-        if (adjustedStartTime <= 0 && currentTime >= 0) {
-            // 오프셋으로 인해 첫 줄이 0초 이전에 시작하면, 0초부터 첫 줄 표시
-            targetLineIndex = firstTiming.lineIndex;
-        }
+    // 디버깅: 현재 시간과 매칭된 가사 시간 비교 (매 1초마다 또는 라인이 변경될 때만)
+    if (matchedTiming && (targetLineIndex !== currentLyricsLineIndex || Math.floor(currentTime) !== Math.floor((syncLyricsWithAudio.lastLoggedTime || 0)))) {
+        const actualStartTime = matchedTiming.startTime + songOffset;
+        const actualEndTime = matchedTiming.endTime + songOffset;
+        console.log(`[가사 싱크 비교]`, {
+            '현재 오디오 시간': currentTime.toFixed(2) + '초',
+            '검색 시간 (오프셋 적용)': searchTime.toFixed(2) + '초',
+            '전역 오프셋': LYRIC_OFFSET + '초',
+            '노래별 오프셋': songOffset + '초',
+            '매칭된 가사': matchedTiming.text,
+            '원본 가사 시작 시간': matchedTiming.startTime.toFixed(2) + '초',
+            '실제 가사 시작 시간 (오프셋 적용)': actualStartTime.toFixed(2) + '초',
+            '실제 가사 끝 시간 (오프셋 적용)': actualEndTime.toFixed(2) + '초',
+            '시간 차이 (검색 시간 기준)': (searchTime - actualStartTime).toFixed(2) + '초'
+        });
+        syncLyricsWithAudio.lastLoggedTime = currentTime;
     }
     
-    // 하이라이트 업데이트
+    // 하이라이트 업데이트 (스크롤은 updateLyricsHighlight 내부에서 처리)
     if (targetLineIndex !== currentLyricsLineIndex) {
         updateLyricsHighlight(targetLineIndex);
         currentLyricsLineIndex = targetLineIndex;
@@ -1866,18 +2189,39 @@ function updateLyricsHighlight(lineIndex) {
         line.classList.remove('active');
     });
     
-    // data-line-index 속성을 사용해서 정확한 라인 찾기
+    // ID로 요소 찾기: document.getElementById("line-${index}")
     if (lineIndex >= 0) {
-        const activeLine = Array.from(lyricsLines).find(line => {
-            const dataIndex = parseInt(line.getAttribute('data-line-index'));
-            return dataIndex === lineIndex;
-        });
+        const activeLine = document.getElementById(`line-${lineIndex}`);
         
-        // 빈 줄이 아닌 경우에만 하이라이트
+        // 빈 줄이 아닌 경우에만 하이라이트 및 스크롤
         if (activeLine && !activeLine.classList.contains('lyrics-line-empty')) {
             activeLine.classList.add('active');
+            
+            // 하이라이트된 요소를 정중앙으로 스크롤
+            activeLine.scrollIntoView({ 
+                behavior: 'smooth', 
+                block: 'center' 
+            });
         }
     }
+}
+
+// 가사 줄로 스크롤 (ID 사용)
+function scrollToLyricLine(lineIndex) {
+    if (lineIndex < 0) return;
+    
+    // ID로 요소 찾기: document.getElementById("line-${index}")
+    const targetLine = document.getElementById(`line-${lineIndex}`);
+    
+    if (!targetLine || targetLine.classList.contains('lyrics-line-empty')) {
+        return;
+    }
+    
+    // scrollIntoView로 정중앙으로 스크롤
+    targetLine.scrollIntoView({ 
+        behavior: 'smooth', 
+        block: 'center' 
+    });
 }
 
 // 가사 하이라이트 초기화

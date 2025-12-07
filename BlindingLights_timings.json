@@ -1,0 +1,218 @@
+{
+  "songId": 2,
+  "songTitle": "Blinding Lights",
+  "songArtist": "The Weeknd",
+  "timings": [
+    {
+      "lineIndex": 0,
+      "text": "Yeah",
+      "T_start": 13.98,
+      "T_end": 27.52
+    },
+    {
+      "lineIndex": 1,
+      "text": "I've been tryna call",
+      "T_start": 27.52,
+      "T_end": 30.18
+    },
+    {
+      "lineIndex": 2,
+      "text": "I've been on my own for long enough",
+      "T_start": 30.18,
+      "T_end": 33.12
+    },
+    {
+      "lineIndex": 3,
+      "text": "Maybe you can show me how to love, maybe",
+      "T_start": 33.12,
+      "T_end": 38.69
+    },
+    {
+      "lineIndex": 4,
+      "text": "I'm goin' through withdrawals",
+      "T_start": 38.69,
+      "T_end": 41.35
+    },
+    {
+      "lineIndex": 5,
+      "text": "You don't even have to do too much",
+      "T_start": 41.35,
+      "T_end": 44.27
+    },
+    {
+      "lineIndex": 6,
+      "text": "You can turn me on with just a touch, baby",
+      "T_start": 44.27,
+      "T_end": 49.85
+    },
+    {
+      "lineIndex": 7,
+      "text": "I look around and",
+      "T_start": 49.85,
+      "T_end": 51.18
+    },
+    {
+      "lineIndex": 8,
+      "text": "Sin City's cold and empty (oh)",
+      "T_start": 51.18,
+      "T_end": 53.58
+    },
+    {
+      "lineIndex": 9,
+      "text": "No one's around to judge me (oh)",
+      "T_start": 53.58,
+      "T_end": 56.76
+    },
+    {
+      "lineIndex": 10,
+      "text": "I can't see clearly when you're gone",
+      "T_start": 56.76,
+      "T_end": 61.01
+    },
+    {
+      "lineIndex": 11,
+      "text": "I said, ooh, I'm blinded by the lights",
+      "T_start": 61.01,
+      "T_end": 67.12
+    },
+    {
+      "lineIndex": 12,
+      "text": "No, I can't sleep until I feel your touch",
+      "T_start": 67.12,
+      "T_end": 72.17
+    },
+    {
+      "lineIndex": 13,
+      "text": "I said, ooh, I'm drowning in the night",
+      "T_start": 72.17,
+      "T_end": 78.27
+    },
+    {
+      "lineIndex": 14,
+      "text": "Oh, when I'm like this, you're the one I trust",
+      "T_start": 78.27,
+      "T_end": 82.79
+    },
+    {
+      "lineIndex": 15,
+      "text": "(Hey, hey, hey)",
+      "T_start": 82.79,
+      "T_end": 94.74
+    },
+    {
+      "lineIndex": 16,
+      "text": "I'm running out of time",
+      "T_start": 94.74,
+      "T_end": 97.66
+    },
+    {
+      "lineIndex": 17,
+      "text": "'Cause I can see the sun light up the sky",
+      "T_start": 97.66,
+      "T_end": 100.33
+    },
+    {
+      "lineIndex": 18,
+      "text": "So I hit the road in overdrive, baby, oh",
+      "T_start": 100.33,
+      "T_end": 105.90
+    },
+    {
+      "lineIndex": 19,
+      "text": "The city's cold and empty (oh)",
+      "T_start": 105.90,
+      "T_end": 109.89
+    },
+    {
+      "lineIndex": 20,
+      "text": "No one's around to judge me (oh)",
+      "T_start": 109.89,
+      "T_end": 112.81
+    },
+    {
+      "lineIndex": 21,
+      "text": "I can't see clearly when you're gone",
+      "T_start": 112.81,
+      "T_end": 117.06
+    },
+    {
+      "lineIndex": 22,
+      "text": "I said, ooh, I'm blinded by the lights",
+      "T_start": 117.06,
+      "T_end": 123.16
+    },
+    {
+      "lineIndex": 23,
+      "text": "No, I can't sleep until I feel your touch",
+      "T_start": 123.16,
+      "T_end": 128.22
+    },
+    {
+      "lineIndex": 24,
+      "text": "I said, ooh, I'm drowning in the night",
+      "T_start": 128.22,
+      "T_end": 134.32
+    },
+    {
+      "lineIndex": 25,
+      "text": "Oh, when I'm like this, you're the one I trust",
+      "T_start": 134.32,
+      "T_end": 139.63
+    },
+    {
+      "lineIndex": 26,
+      "text": "I'm just walking by to let you know (by to let you know)",
+      "T_start": 139.63,
+      "T_end": 142.82
+    },
+    {
+      "lineIndex": 27,
+      "text": "I could never say it on the phone (say it on the phone)",
+      "T_start": 142.82,
+      "T_end": 145.48
+    },
+    {
+      "lineIndex": 28,
+      "text": "Will never let you go this time (ooh)",
+      "T_start": 145.48,
+      "T_end": 151.33
+    },
+    {
+      "lineIndex": 29,
+      "text": "I said, ooh, I'm blinded by the lights",
+      "T_start": 151.33,
+      "T_end": 156.91
+    },
+    {
+      "lineIndex": 30,
+      "text": "No, I can't sleep until I feel your touch",
+      "T_start": 156.91,
+      "T_end": 161.41
+    },
+    {
+      "lineIndex": 31,
+      "text": "(Hey, hey, hey)",
+      "T_start": 161.41,
+      "T_end": 172.84
+    },
+    {
+      "lineIndex": 32,
+      "text": "(Hey, hey, hey)",
+      "T_start": 172.84,
+      "T_end": 184.52
+    },
+    {
+      "lineIndex": 33,
+      "text": "I said, ooh, I'm blinded by the lights",
+      "T_start": 184.52,
+      "T_end": 190.64
+    },
+    {
+      "lineIndex": 34,
+      "text": "No, I can't sleep until I feel your touch",
+      "T_start": 190.64,
+      "T_end": 203.09
+    }
+  ]
+}
+

@@ -1,0 +1,259 @@
+{
+  "songId": 3,
+  "songTitle": "Stay",
+  "songArtist": "The Kid LAROI & Justin Bieber",
+  "timings": [
+    {
+      "lineIndex": 0,
+      "text": "I do the same thing I told you that I never would",
+      "T_start": 10.76,
+      "T_end": 13.69
+    },
+    {
+      "lineIndex": 1,
+      "text": "I told you I'd change, even when I knew I never could",
+      "T_start": 13.69,
+      "T_end": 16.61
+    },
+    {
+      "lineIndex": 2,
+      "text": "I know that I can't find nobody else as good as you",
+      "T_start": 16.61,
+      "T_end": 19.27
+    },
+    {
+      "lineIndex": 3,
+      "text": "I need you to stay, need you to stay, hey (oh)",
+      "T_start": 19.27,
+      "T_end": 22.45
+    },
+    {
+      "lineIndex": 4,
+      "text": "I get drunk, wake up, I'm wasted still",
+      "T_start": 22.45,
+      "T_end": 25.37
+    },
+    {
+      "lineIndex": 5,
+      "text": "I realize the time that I wasted here",
+      "T_start": 25.37,
+      "T_end": 28.30
+    },
+    {
+      "lineIndex": 6,
+      "text": "I feel like you can't feel the way I feel",
+      "T_start": 28.30,
+      "T_end": 30.69
+    },
+    {
+      "lineIndex": 7,
+      "text": "Oh, I'll be f- up if you can't be right here",
+      "T_start": 30.69,
+      "T_end": 33.61
+    },
+    {
+      "lineIndex": 8,
+      "text": "Oh, ooh-woah (oh, ooh-woah, ooh-woah)",
+      "T_start": 33.61,
+      "T_end": 36.53
+    },
+    {
+      "lineIndex": 9,
+      "text": "Oh, ooh-woah (oh, ooh-woah, ooh-woah)",
+      "T_start": 36.53,
+      "T_end": 39.19
+    },
+    {
+      "lineIndex": 10,
+      "text": "Oh, ooh-woah (oh, ooh-woah, ooh-woah)",
+      "T_start": 39.19,
+      "T_end": 41.84
+    },
+    {
+      "lineIndex": 11,
+      "text": "Oh, I'll be f- up if you can't be right here",
+      "T_start": 41.84,
+      "T_end": 44.78
+    },
+    {
+      "lineIndex": 12,
+      "text": "I do the same thing I told you that I never would",
+      "T_start": 44.78,
+      "T_end": 47.69
+    },
+    {
+      "lineIndex": 13,
+      "text": "I told you I'd change, even when I knew I never could",
+      "T_start": 47.69,
+      "T_end": 50.34
+    },
+    {
+      "lineIndex": 14,
+      "text": "I know that I can't find nobody else as good as you",
+      "T_start": 50.34,
+      "T_end": 53.26
+    },
+    {
+      "lineIndex": 15,
+      "text": "I need you to stay, need you to stay, hey",
+      "T_start": 53.26,
+      "T_end": 56.19
+    },
+    {
+      "lineIndex": 16,
+      "text": "I do the same thing I told you that I never would",
+      "T_start": 56.19,
+      "T_end": 58.85
+    },
+    {
+      "lineIndex": 17,
+      "text": "I told you I'd change, even when I knew I never could",
+      "T_start": 58.85,
+      "T_end": 61.50
+    },
+    {
+      "lineIndex": 18,
+      "text": "I know that I can't find nobody else as good as you",
+      "T_start": 61.50,
+      "T_end": 64.42
+    },
+    {
+      "lineIndex": 19,
+      "text": "I need you to stay, need you to stay, hey",
+      "T_start": 64.42,
+      "T_end": 67.35
+    },
+    {
+      "lineIndex": 20,
+      "text": "When I'm away from you, I miss your touch (ooh)",
+      "T_start": 67.35,
+      "T_end": 70.27
+    },
+    {
+      "lineIndex": 21,
+      "text": "You're the reason I believe in love",
+      "T_start": 70.27,
+      "T_end": 73.45
+    },
+    {
+      "lineIndex": 22,
+      "text": "It's been difficult for me to trust (ooh)",
+      "T_start": 73.45,
+      "T_end": 76.12
+    },
+    {
+      "lineIndex": 23,
+      "text": "And I'm afraid that I'ma f- it up",
+      "T_start": 76.12,
+      "T_end": 78.77
+    },
+    {
+      "lineIndex": 24,
+      "text": "Ain't no way that I can leave you stranded",
+      "T_start": 78.77,
+      "T_end": 81.70
+    },
+    {
+      "lineIndex": 25,
+      "text": "'Cause you ain't ever left me empty-handed",
+      "T_start": 81.70,
+      "T_end": 84.61
+    },
+    {
+      "lineIndex": 26,
+      "text": "And you know that I know that I can't live without you",
+      "T_start": 84.61,
+      "T_end": 88.06
+    },
+    {
+      "lineIndex": 27,
+      "text": "So, baby, stay",
+      "T_start": 88.06,
+      "T_end": 89.92
+    },
+    {
+      "lineIndex": 28,
+      "text": "Oh, ooh-woah (oh, ooh-woah, ooh-woah)",
+      "T_start": 89.92,
+      "T_end": 92.84
+    },
+    {
+      "lineIndex": 29,
+      "text": "Oh, ooh-woah (oh, ooh-woah, ooh-woah)",
+      "T_start": 92.84,
+      "T_end": 95.50
+    },
+    {
+      "lineIndex": 30,
+      "text": "Oh, ooh-woah (oh, ooh-woah, ooh-woah)",
+      "T_start": 95.50,
+      "T_end": 98.42
+    },
+    {
+      "lineIndex": 31,
+      "text": "I'll be f- up if you can't be right here",
+      "T_start": 98.42,
+      "T_end": 101.35
+    },
+    {
+      "lineIndex": 32,
+      "text": "I do the same thing I told you that I never would",
+      "T_start": 101.35,
+      "T_end": 104.28
+    },
+    {
+      "lineIndex": 33,
+      "text": "I told you I'd change, even when I knew I never could",
+      "T_start": 104.28,
+      "T_end": 106.94
+    },
+    {
+      "lineIndex": 34,
+      "text": "I know that I can't find nobody else as good as you",
+      "T_start": 106.94,
+      "T_end": 109.59
+    },
+    {
+      "lineIndex": 35,
+      "text": "I need you to stay, need you to stay, hey",
+      "T_start": 109.59,
+      "T_end": 112.52
+    },
+    {
+      "lineIndex": 36,
+      "text": "I do the same thing I told you that I never would",
+      "T_start": 112.52,
+      "T_end": 115.44
+    },
+    {
+      "lineIndex": 37,
+      "text": "I told you I'd change, even when I knew I never could",
+      "T_start": 115.44,
+      "T_end": 118.63
+    },
+    {
+      "lineIndex": 38,
+      "text": "I know that I can't find nobody else as good as you",
+      "T_start": 118.63,
+      "T_end": 121.01
+    },
+    {
+      "lineIndex": 39,
+      "text": "I need you to stay, need you to stay, hey",
+      "T_start": 121.01,
+      "T_end": 123.95
+    },
+    {
+      "lineIndex": 40,
+      "text": "Woah-oh",
+      "T_start": 123.95,
+      "T_end": 132.17
+    },
+    {
+      "lineIndex": 41,
+      "text": "I need you to stay, need you to stay, hey",
+      "T_start": 132.17,
+      "T_end": 139.75
+    }
+  ]
+}

@@ -4,10 +4,545 @@
   "songArtist": "Ed Sheeran",
   "timings": [
     {
-      "lineIndex": 102,
+      "lineIndex": 0,
+      "text": "The club isn't the best place to find a lover",
+      "T_start": 9.20,
+      "T_end": 11.86
+    },
+    {
+      "lineIndex": 1,
+      "text": "So the bar is where I go",
+      "T_start": 11.86,
+      "T_end": 14.26
+    },
+    {
+      "lineIndex": 2,
+      "text": "Me and my friends at the table doing shots",
+      "T_start": 14.26,
+      "T_end": 16.91
+    },
+    {
+      "lineIndex": 3,
+      "text": "Drinking fast and then we talk slow",
+      "T_start": 16.91,
+      "T_end": 19.30
+    },
+    {
+      "lineIndex": 4,
+      "text": "And you come over and start up a conversation with just me",
+      "T_start": 19.30,
+      "T_end": 21.95
+    },
+    {
+      "lineIndex": 5,
+      "text": "And trust me I'll give it a chance now",
+      "T_start": 21.95,
+      "T_end": 24.60
+    },
+    {
+      "lineIndex": 6,
+      "text": "Take my hand, stop, put Van the Man on the jukebox",
+      "T_start": 24.60,
+      "T_end": 26.74
+    },
+    {
+      "lineIndex": 7,
+      "text": "And then we start to dance, and now I'm singing like",
+      "T_start": 26.74,
+      "T_end": 29.39
+    },
+    {
+      "lineIndex": 9,
+      "text": "Girl, you know I want your love",
+      "T_start": 29.39,
+      "T_end": 32.06
+    },
+    {
+      "lineIndex": 10,
+      "text": "Your love was handmade for somebody like me",
+      "T_start": 32.06,
+      "T_end": 34.97
+    },
+    {
+      "lineIndex": 11,
+      "text": "Come on now, follow my lead",
+      "T_start": 34.97,
+      "T_end": 36.83
+    },
+    {
+      "lineIndex": 12,
+      "text": "I may be crazy, don't mind me",
+      "T_start": 36.83,
+      "T_end": 39.22
+    },
+    {
+      "lineIndex": 13,
+      "text": "Say, boy, let's not talk too much",
+      "T_start": 39.22,
+      "T_end": 41.91
+    },
+    {
+      "lineIndex": 14,
+      "text": "Grab on my waist and put that body on me",
+      "T_start": 41.91,
+      "T_end": 44.83
+    },
+    {
+      "lineIndex": 15,
+      "text": "Come on now, follow my lead",
+      "T_start": 44.83,
+      "T_end": 46.68
+    },
+    {
+      "lineIndex": 16,
+      "text": "Come, come on now, follow my lead",
+      "T_start": 46.68,
+      "T_end": 50.40
+    },
+    {
+      "lineIndex": 18,
       "text": "I'm in love with the shape of you",
-      "T_start": 228.505,
-      "T_end": 231.48
+      "T_start": 50.40,
+      "T_end": 52.81
+    },
+    {
+      "lineIndex": 19,
+      "text": "We push and pull like a magnet do",
+      "T_start": 52.81,
+      "T_end": 55.21
+    },
+    {
+      "lineIndex": 20,
+      "text": "Although my heart is falling too",
+      "T_start": 55.21,
+      "T_end": 57.61
+    },
+    {
+      "lineIndex": 21,
+      "text": "I'm in love with your body",
+      "T_start": 57.61,
+      "T_end": 60.00
+    },
+    {
+      "lineIndex": 22,
+      "text": "And last night you were in my room",
+      "T_start": 60.00,
+      "T_end": 62.66
+    },
+    {
+      "lineIndex": 23,
+      "text": "And now my bedsheets smell like you",
+      "T_start": 62.66,
+      "T_end": 64.78
+    },
+    {
+      "lineIndex": 24,
+      "text": "Every day discovering something brand new",
+      "T_start": 64.78,
+      "T_end": 67.71
+    },
+    {
+      "lineIndex": 25,
+      "text": "I'm in love with your body",
+      "T_start": 67.71,
+      "T_end": 69.56
+    },
+    {
+      "lineIndex": 27,
+      "text": "Oh—I—oh—I—oh—I—oh—I",
+      "T_start": 69.56,
+      "T_end": 73.02
+    },
+    {
+      "lineIndex": 28,
+      "text": "I'm in love with your body",
+      "T_start": 73.02,
+      "T_end": 74.61
+    },
+    {
+      "lineIndex": 29,
+      "text": "Oh—I—oh—I—oh—I—oh—I",
+      "T_start": 74.61,
+      "T_end": 77.80
+    },
+    {
+      "lineIndex": 30,
+      "text": "I'm in love with your body",
+      "T_start": 77.80,
+      "T_end": 79.67
+    },
+    {
+      "lineIndex": 31,
+      "text": "Oh—I—oh—I—oh—I—oh—I",
+      "T_start": 79.67,
+      "T_end": 82.87
+    },
+    {
+      "lineIndex": 32,
+      "text": "I'm in love with your body",
+      "T_start": 82.87,
+      "T_end": 84.74
+    },
+    {
+      "lineIndex": 34,
+      "text": "Every day discovering something brand new",
+      "T_start": 84.74,
+      "T_end": 87.92
+    },
+    {
+      "lineIndex": 35,
+      "text": "I'm in love with the shape of you",
+      "T_start": 87.92,
+      "T_end": 89.78
+    },
+    {
+      "lineIndex": 37,
+      "text": "One week in we let the story begin",
+      "T_start": 89.78,
+      "T_end": 91.65
+    },
+    {
+      "lineIndex": 38,
+      "text": "We're going out on our first date",
+      "T_start": 91.65,
+      "T_end": 94.30
+    },
+    {
+      "lineIndex": 39,
+      "text": "You and me are thrifty, so go all you can eat",
+      "T_start": 94.30,
+      "T_end": 96.42
+    },
+    {
+      "lineIndex": 40,
+      "text": "Fill up your bag and I fill up a plate",
+      "T_start": 96.42,
+      "T_end": 99.34
+    },
+    {
+      "lineIndex": 41,
+      "text": "We talk for hours and hours about the sweet and the sour",
+      "T_start": 99.34,
+      "T_end": 101.46
+    },
+    {
+      "lineIndex": 42,
+      "text": "And how your family is doing okay",
+      "T_start": 101.46,
+      "T_end": 104.39
+    },
+    {
+      "lineIndex": 43,
+      "text": "Leave and get in a taxi, then kiss in the backseat",
+      "T_start": 104.39,
+      "T_end": 106.78
+    },
+    {
+      "lineIndex": 44,
+      "text": "Tell the driver make the radio play, and I'm singing like",
+      "T_start": 106.78,
+      "T_end": 109.44
+    },
+    {
+      "lineIndex": 46,
+      "text": "Girl, you know I want your love",
+      "T_start": 109.44,
+      "T_end": 111.83
+    },
+    {
+      "lineIndex": 47,
+      "text": "Your love was handmade for somebody like me",
+      "T_start": 111.83,
+      "T_end": 115.01
+    },
+    {
+      "lineIndex": 48,
+      "text": "Come on now, follow my lead",
+      "T_start": 115.01,
+      "T_end": 116.89
+    },
+    {
+      "lineIndex": 49,
+      "text": "I may be crazy, don't mind me",
+      "T_start": 116.89,
+      "T_end": 119.29
+    },
+    {
+      "lineIndex": 50,
+      "text": "Say, boy, let's not talk too much",
+      "T_start": 119.29,
+      "T_end": 121.94
+    },
+    {
+      "lineIndex": 51,
+      "text": "Grab on my waist and put that body on me",
+      "T_start": 121.94,
+      "T_end": 125.12
+    },
+    {
+      "lineIndex": 52,
+      "text": "Come on now, follow my lead",
+      "T_start": 125.12,
+      "T_end": 126.72
+    },
+    {
+      "lineIndex": 53,
+      "text": "Come, come on now, follow my lead",
+      "T_start": 126.72,
+      "T_end": 130.17
+    },
+    {
+      "lineIndex": 55,
+      "text": "I'm in love with the shape of you",
+      "T_start": 130.17,
+      "T_end": 132.58
+    },
+    {
+      "lineIndex": 56,
+      "text": "We push and pull like a magnet do",
+      "T_start": 132.58,
+      "T_end": 135.23
+    },
+    {
+      "lineIndex": 57,
+      "text": "Although my heart is falling too",
+      "T_start": 135.23,
+      "T_end": 137.63
+    },
+    {
+      "lineIndex": 58,
+      "text": "I'm in love with your body",
+      "T_start": 137.63,
+      "T_end": 140.03
+    },
+    {
+      "lineIndex": 59,
+      "text": "And last night you were in my room",
+      "T_start": 140.03,
+      "T_end": 142.68
+    },
+    {
+      "lineIndex": 60,
+      "text": "And now my bedsheets smell like you",
+      "T_start": 142.68,
+      "T_end": 144.81
+    },
+    {
+      "lineIndex": 61,
+      "text": "Every day discovering something brand new",
+      "T_start": 144.81,
+      "T_end": 148.00
+    },
+    {
+      "lineIndex": 62,
+      "text": "I'm in love with your body",
+      "T_start": 148.00,
+      "T_end": 149.59
+    },
+    {
+      "lineIndex": 64,
+      "text": "Oh—I—oh—I—oh—I—oh—I",
+      "T_start": 149.59,
+      "T_end": 152.78
+    },
+    {
+      "lineIndex": 65,
+      "text": "I'm in love with your body",
+      "T_start": 152.78,
+      "T_end": 154.66
+    },
+    {
+      "lineIndex": 66,
+      "text": "Oh—I—oh—I—oh—I—oh—I",
+      "T_start": 154.66,
+      "T_end": 157.86
+    },
+    {
+      "lineIndex": 67,
+      "text": "I'm in love with your body",
+      "T_start": 157.86,
+      "T_end": 159.72
+    },
+    {
+      "lineIndex": 68,
+      "text": "Oh—I—oh—I—oh—I—oh—I",
+      "T_start": 159.72,
+      "T_end": 162.91
+    },
+    {
+      "lineIndex": 69,
+      "text": "I'm in love with your body",
+      "T_start": 162.91,
+      "T_end": 164.77
+    },
+    {
+      "lineIndex": 71,
+      "text": "Every day discovering something brand new",
+      "T_start": 164.77,
+      "T_end": 167.96
+    },
+    {
+      "lineIndex": 72,
+      "text": "I'm in love with the shape of you",
+      "T_start": 167.96,
+      "T_end": 169.82
+    },
+    {
+      "lineIndex": 74,
+      "text": "Come on, be my baby, come on",
+      "T_start": 169.82,
+      "T_end": 172.21
+    },
+    {
+      "lineIndex": 75,
+      "text": "Come on, be my baby, come on",
+      "T_start": 172.21,
+      "T_end": 174.86
+    },
+    {
+      "lineIndex": 76,
+      "text": "Come on, be my baby, come on",
+      "T_start": 174.86,
+      "T_end": 177.25
+    },
+    {
+      "lineIndex": 77,
+      "text": "Come on, be my baby, come on",
+      "T_start": 177.25,
+      "T_end": 179.64
+    },
+    {
+      "lineIndex": 78,
+      "text": "Come on, be my baby, come on",
+      "T_start": 179.64,
+      "T_end": 182.30
+    },
+    {
+      "lineIndex": 79,
+      "text": "Come on, be my baby, come on",
+      "T_start": 182.30,
+      "T_end": 184.69
+    },
+    {
+      "lineIndex": 80,
+      "text": "Come on, be my baby, come on",
+      "T_start": 184.69,
+      "T_end": 187.35
+    },
+    {
+      "lineIndex": 81,
+      "text": "Come on, be my baby, come on",
+      "T_start": 187.35,
+      "T_end": 190.27
+    },
+    {
+      "lineIndex": 83,
+      "text": "I'm in love with the shape of you",
+      "T_start": 190.27,
+      "T_end": 192.94
+    },
+    {
+      "lineIndex": 84,
+      "text": "We push and pull like a magnet do",
+      "T_start": 192.94,
+      "T_end": 195.33
+    },
+    {
+      "lineIndex": 85,
+      "text": "Although my heart is falling too",
+      "T_start": 195.33,
+      "T_end": 197.72
+    },
+    {
+      "lineIndex": 86,
+      "text": "I'm in love with your body",
+      "T_start": 197.72,
+      "T_end": 200.11
+    },
+    {
+      "lineIndex": 87,
+      "text": "And last night you were in my room",
+      "T_start": 200.11,
+      "T_end": 202.50
+    },
+    {
+      "lineIndex": 88,
+      "text": "And now my bedsheets smell like you",
+      "T_start": 202.50,
+      "T_end": 204.91
+    },
+    {
+      "lineIndex": 89,
+      "text": "Every day discovering something brand new",
+      "T_start": 204.91,
+      "T_end": 207.83
+    },
+    {
+      "lineIndex": 90,
+      "text": "I'm in love with your body",
+      "T_start": 207.83,
+      "T_end": 209.69
+    },
+    {
+      "lineIndex": 92,
+      "text": "Come on, be my baby, come on",
+      "T_start": 209.69,
+      "T_end": 212.08
+    },
+    {
+      "lineIndex": 93,
+      "text": "Come on, be my baby, come on",
+      "T_start": 212.08,
+      "T_end": 214.73
+    },
+    {
+      "lineIndex": 95,
+      "text": "I'm in love with your body",
+      "T_start": 214.73,
+      "T_end": 217.14
+    },
+    {
+      "lineIndex": 96,
+      "text": "Come on, be my baby, come on",
+      "T_start": 217.14,
+      "T_end": 219.80
+    },
+    {
+      "lineIndex": 97,
+      "text": "Come on, be my baby, come on",
+      "T_start": 219.80,
+      "T_end": 222.19
+    },
+    {
+      "lineIndex": 99,
+      "text": "I'm in love with your body",
+      "T_start": 222.19,
+      "T_end": 224.85
+    },
+    {
+      "lineIndex": 100,
+      "text": "Come on, be my baby, come on",
+      "T_start": 224.85,
+      "T_end": 227.19
+    },
+    {
+      "lineIndex": 101,
+      "text": "Come on, be my baby, come on",
+      "T_start": 227.19,
+      "T_end": 229.77
+    },
+    {
+      "lineIndex": 103,
+      "text": "Every day discovering something brand new",
+      "T_start": 229.77,
+      "T_end": 232.85
+    },
+    {
+      "lineIndex": 104,
+      "text": "I'm in love with the shape of you",
+      "T_start": 232.85,
+      "T_end": 235.00
     }
   ]
 }
+
